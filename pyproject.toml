@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qmsdt"
+version = "1.0.0"
+description = "Quantitative microstructure and stochastic dynamics terminal"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Xavier Cabré", email = "xaviercabre2@gmail.com" }]
+requires-python = ">=3.11"
+keywords = [
+    "market-microstructure",
+    "stochastic-volatility",
+    "risk-management",
+    "wealth-management",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "plotly>=5.18",
+    "dash>=2.16",
+    "yfinance>=0.2.40",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+qmsdt = "qmsdt.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/xavicci1/quant-microstructure-terminal"
+
+[tool.setuptools.packages.find]
+include = ["qmsdt*"]
+
+[tool.setuptools.package-data]
+qmsdt = ["dashboard/assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
