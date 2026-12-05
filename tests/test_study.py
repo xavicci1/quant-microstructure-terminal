@@ -1,6 +1,6 @@
 import numpy as np
 
-from qmsdt.study import build_study
+from qmsdt.study import _variance_proxy, build_study
 from qmsdt.viewmodel import client_view
 
 
@@ -25,3 +25,13 @@ def test_synthetic_study_is_finite_and_offline(monkeypatch):
     assert view.metrics
     text = " ".join(view.paragraphs)
     assert "1,000,000" in text or "$1,000,000" in text
+
+
+def test_short_intraday_sample_uses_a_rolling_variance_proxy():
+    log_returns = np.linspace(0.001, 0.002, 40)
+    daily_rv = np.full(41, np.nan)
+    daily_rv[-5:] = 1e-4
+    proxy, name, aligned = _variance_proxy(daily_rv, log_returns)
+    assert name.startswith("10-session")
+    assert proxy.shape == aligned.shape == (31,)
+    assert np.all(np.isfinite(proxy))

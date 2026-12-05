@@ -44,10 +44,15 @@ def _flatten(frame: pd.DataFrame) -> pd.DataFrame:
     return out.rename(columns={"adj close": "close"})
 
 
-def _strip_tz(frame: pd.DataFrame) -> pd.DataFrame:
+def _strip_tz(frame: pd.DataFrame, zone: str = "UTC") -> pd.DataFrame:
+    """Drop timezone information after converting to ``zone``.
+
+    Daily bars stay on the UTC date. Intraday bars are converted to
+    America/New_York so the session clock reads 09:30-16:00.
+    """
     if getattr(frame.index, "tz", None) is not None:
         frame = frame.copy()
-        frame.index = frame.index.tz_convert("UTC").tz_localize(None)
+        frame.index = frame.index.tz_convert(zone).tz_localize(None)
     return frame
 
 
@@ -59,7 +64,7 @@ def _normalize_daily(frame: pd.DataFrame | None) -> pd.DataFrame | None:
 
 
 def _normalize_intraday(frame: pd.DataFrame | None) -> pd.DataFrame | None:
-    out = _require_ohlcv(frame, minimum=30)
+    out = _require_ohlcv(frame, minimum=30, zone="America/New_York")
     if out is None:
         return None
     out = out.sort_index()
@@ -67,10 +72,10 @@ def _normalize_intraday(frame: pd.DataFrame | None) -> pd.DataFrame | None:
     return out[["close", "volume", "trade"]]
 
 
-def _require_ohlcv(frame: pd.DataFrame | None, minimum: int) -> pd.DataFrame | None:
+def _require_ohlcv(frame: pd.DataFrame | None, minimum: int, zone: str = "UTC") -> pd.DataFrame | None:
     if frame is None or not isinstance(frame, pd.DataFrame) or frame.empty:
         return None
-    out = _strip_tz(_flatten(frame))
+    out = _strip_tz(_flatten(frame), zone=zone)
     needed = ["open", "high", "low", "close"]
     if any(column not in out.columns for column in needed):
         return None

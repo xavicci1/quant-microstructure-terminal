@@ -346,7 +346,15 @@ def _variance_proxy(
     finite = daily_rv[np.isfinite(daily_rv)]
     if finite.size >= 60 and finite.size == log_returns.size:
         return finite * 252.0, "annualized intraday realized variance", log_returns
-    return log_returns**2 / DT, "annualized squared close-to-close return", log_returns
+    # A single squared return is too noisy for a half-life. A 10-session rolling
+    # quadratic variation is the proxy used when the intraday sample is short,
+    # which is the case for the free 5-minute feed.
+    window = 10
+    squared = log_returns**2
+    cumulative = np.cumsum(squared)
+    rolled = cumulative[window - 1 :] - np.concatenate([np.array([0.0]), cumulative[:-window]])
+    proxy = rolled / window * 252.0
+    return proxy, "10-session rolling close-to-close variance", log_returns[window - 1 :]
 
 
 def _empty_vol(log_returns: np.ndarray) -> VolEstimators:
