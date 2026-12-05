@@ -108,6 +108,9 @@ html, body {
 
 .field:focus { outline: 1px solid var(--gold); border-color: var(--gold); }
 
+input[type="radio"] { accent-color: var(--gold); }
+input[type="number"], input[type="text"], input[type="number"]:invalid { color: var(--text); box-shadow: none; }
+
 .radios { display: flex; gap: 12px; flex-wrap: wrap; }
 
 .radio-label {

@@ -163,10 +163,16 @@ def _risk(view: ClientView) -> list:
 
 
 def _card(title: str, subtitle: str | None, body, span: bool = False) -> html.Div:
-    content = body if not hasattr(body, "to_dict") else dcc.Graph(figure=body, config=GRAPH_CONFIG, className="chart")
-    # go.Figure has to_dict; html nodes do not.
     if hasattr(body, "update_layout"):
-        content = dcc.Graph(figure=body, config=GRAPH_CONFIG, className="chart")
+        height = int(getattr(body.layout, "height", None) or 320)
+        content = dcc.Graph(
+            figure=body,
+            config=GRAPH_CONFIG,
+            className="chart",
+            style={"height": f"{height}px", "width": "100%"},
+        )
+    else:
+        content = body
     return html.Div(
         className="card span-2" if span else "card",
         children=[

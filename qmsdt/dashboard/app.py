@@ -5,7 +5,10 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from urllib.parse import parse_qs
+
 from dash import Dash, Input, Output, dcc, html
+from dash.exceptions import PreventUpdate
 
 from qmsdt.dashboard.pages import render_page
 from qmsdt.study import get_study
@@ -64,6 +67,31 @@ def _layout():
 
 def _register(app: Dash) -> None:
     @app.callback(
+        Output("view", "value"),
+        Output("symbol", "value"),
+        Output("source", "value"),
+        Input("url", "search"),
+    )
+    def apply_query(search: str | None):
+        # The layout request does not see the page query string. The location
+        # component does, and that is what selects the page for a direct link.
+        if not search:
+            raise PreventUpdate
+        params = parse_qs(search[1:] if search.startswith("?") else search)
+
+        def pick(name: str, default: str) -> str:
+            values = params.get(name)
+            return values[0] if values else default
+
+        page = pick("view", "overview")
+        if page not in VIEWS:
+            page = "overview"
+        source = pick("source", "auto")
+        if source not in {"auto", "yahoo", "synthetic"}:
+            source = "auto"
+        return page, _symbol(pick("symbol", "SPY")), source
+
+    @app.callback(
         Output("metrics", "children"),
         Output("badge", "children"),
         Output("note", "children"),
@@ -118,6 +146,7 @@ def _shell(view, page, symbol, source, seed, notional, alpha, horizon, temporary
     return html.Div(
         className="app",
         children=[
+            dcc.Location(id="url", refresh=False),
             html.Header(
                 className="topbar",
                 children=[
@@ -208,7 +237,7 @@ def _controls(symbol, source, seed, notional, alpha, horizon, temporary, permane
         ),
         _field("Seed", dcc.Input(id="seed", value=seed, type="number", min=0, step=1, debounce=True, className="field")),
         html.Div("Portfolio", className="group"),
-        _field("Notional", dcc.Input(id="notional", value=notional, type="number", min=1000, step=100000, debounce=True, className="field")),
+        _field("Notional", dcc.Input(id="notional", value=notional, type="number", min=1000, step=1000, debounce=True, className="field")),
         _field(
             "Confidence",
             dcc.RadioItems(

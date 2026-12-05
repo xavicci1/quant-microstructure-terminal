@@ -52,13 +52,13 @@ def client_brief(
 
     book = (
         f"Consolidated depth is not on the free feed, so the order-book panel is a simulated session "
-        f"scaled to the last price, sample volatility and an {number(study.planted_book_spread_bps, 1)} bp spread. "
+        f"scaled to the last price and to sample volatility, with a quote spread of {number(study.planted_book_spread_bps, 1)} bp. "
         f"Permanent impact was planted at {number(planted_bps, 1)} bp per 10,000 shares. "
         f"The Kyle regression on that session estimates {number(impact_bps, 1)} bp "
         f"per 10,000 shares (lambda {number(study.kyle.lam, 4)} per share, "
         f"t-statistic {number(study.kyle.t_stat, 1)}, R² {number(study.kyle.r_squared, 2)}). "
         f"VPIN, the volume-synchronized imbalance, finishes at {number(study.vpin_last, 2)}, "
-        f"the {pct(study.vpin_percentile, 0)} percentile of its own sample. "
+        f"the {_ordinal(study.vpin_percentile)} percentile of its own sample. "
         f"{_vpin_sentence(study.vpin_percentile)}"
     )
 
@@ -121,6 +121,15 @@ def _ou_sentence(study: Study) -> str:
         f"has kappa {number(study.ou.kappa, 2)} per year and a half-life of "
         f"{days(study.ou.half_life_days)} (R² {number(study.ou.r_squared, 2)})"
     )
+
+
+def _ordinal(percentile: float) -> str:
+    percent = int(round(percentile * 100))
+    if 10 <= percent % 100 <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(percent % 10, "th")
+    return f"{percent}{suffix}"
 
 
 def _vpin_sentence(percentile: float) -> str:
